@@ -121,7 +121,9 @@ var BOARDS=[
  {key:"bs",wn:1,title:"SC Battle Star 2026",short:"Battle Star",cat:"Top Battle Host",col:17,name:0,sub:null,val:1,unit:"Points",winners:"1 Winner",
   rules:["Only real battles count: completed (not quit), not an official scheduled battle, not a Gifter Battle, two different hosts & rooms, both rooms got gifts with min 100 coins in total","Room with more coins wins the battle","Points: Win = 3, Draw = 1, Loss = 0","Same opponent room in one day: only the first 2 wins get points","Play at least 100 counted battles in the year to be ranked","Get gifts from more than 50 unique gifters in your counted battles","Rank: most points → higher win % → more unique gifters","If one gifter gives more than 70% of a host's battle coins, the result is manually reviewed"]},
  {key:"ss",wn:1,title:"SC Social Star 2026",short:"Social Star",cat:"Most Active Member",col:20,name:0,sub:null,val:1,unit:"Active hrs",winners:"1 Winner",
-  rules:["Time counts only when you are active in a room: commenting, gifting, or on a seat while chatting/gifting","Just sitting in a room doing nothing = 0 time","Your own room does not count, only other people's rooms","Max 12 active hours per day; one seat sitting counts max 1 hour","Be active on at least 60 days in the year to be ranked","Be active in more than 100 different rooms (other people's rooms)","Rank: most active hours → more active days → more rooms visited","Unusual activity is manually reviewed; fake or automated activity is disqualified"]}
+  rules:["Time counts only when you are active in a room: commenting, gifting, or on a seat while chatting/gifting","Just sitting in a room doing nothing = 0 time","Your own room does not count, only other people's rooms","Max 12 active hours per day; one seat sitting counts max 1 hour","Be active on at least 60 days in the year to be ranked","Be active in more than 100 different rooms (other people's rooms)","Rank: most active hours → more active days → more rooms visited","Unusual activity is manually reviewed; fake or automated activity is disqualified"]},
+ {key:"gg",wn:1,title:"The Golden Gladiator 2026",short:"Golden Gladiator",cat:"Golden Wild Card · Host",col:0,name:0,sub:null,val:1,unit:"Coins",winners:"Golden Wild Card",
+  rules:["For hosts (chatroom owners)","Collect 50,00,000+ (5M) coins of gifting in your chatroom during 25–31 Dec 2026","Ranked by total coins received in your chatroom in this window","Gifting in official scheduled (POC) battles is NOT counted","Gifting in your own chatroom DOES count","Rank 1 at the end of 31 Dec wins the Golden Wild Card → direct entry to the event","Only one host takes the crown","Fake or automated activity is disqualified"]}
 ];
 var DATA={},cur=0,q="";
 function num(v){if(typeof v==="number")return v;var n=parseFloat(String(v).replace(/,/g,""));return isNaN(n)?null:n}
@@ -182,7 +184,7 @@ function render(){var b=BOARDS[cur],l=DATA[b.key]||[];
  document.head.appendChild(st)})();
 function parse(rows){var out={},t=(rows&&rows[0])||[],h=(rows&&rows[1])||[],starts=[];
  for(var j=0;j<t.length;j++){if(String(t[j]||"").trim())starts.push(j)}
- BOARDS.forEach(function(b){var j=-1;for(var k=0;k<t.length;k++){if(String(t[k]||"").trim().toLowerCase()===b.title.toLowerCase()){j=k;break}}
+ BOARDS.forEach(function(b){if(b.key==="gg")return;var j=-1;for(var k=0;k<t.length;k++){if(String(t[k]||"").trim().toLowerCase()===b.title.toLowerCase()){j=k;break}}
   var nameI,valI,subI=null;
   if(j<0){nameI=b.col+b.name;valI=b.col+b.val;subI=b.sub!=null?b.col+b.sub:null}
   else{var end=t.length;starts.forEach(function(s){if(s>j&&s<end)end=s});nameI=j;valI=null;
@@ -196,9 +198,15 @@ function fromTab(rows,valName,okName,minV){if(!rows||rows.length<2)return null;v
  for(var i=1;i<rows.length;i++){var r=rows[i];if(!r||r[iN]===""||r[iN]==null)continue;var nm=String(r[iN]).trim();if(/^deleted user$/i.test(nm))continue;
   if(!(num(r[iK])>minV))continue;var v=num(r[iV]);if(v==null)continue;out.push({name:nm,sub:iH>=0&&r[iH]?"@"+String(r[iH]).trim():"",val:v,o:iR>=0?num(r[iR])||i:i})}
  out.sort(function(a,c){return c.val-a.val||a.o-c.o});out.forEach(function(x,i){x.rank=i+1});return out}
+function fromGG(rows){if(!rows||rows.length<2)return null;var hd=rows[0].map(function(x){return String(x||"").trim().toLowerCase()});
+ var iC=hd.indexOf("chatroomid"),iN=hd.indexOf("chatroom_name"),iA=hd.indexOf("agency_name"),iV=hd.indexOf("total_coins_received");if(iN<0||iV<0)return null;var out=[];
+ for(var i=1;i<rows.length;i++){var r=rows[i];if(!r)continue;var v=num(r[iV]);if(v==null)continue;var nm=String(r[iN]==null?"":r[iN]).trim();if(/^deleted user$/i.test(nm))continue;
+  out.push({name:nm||"SC Live Chatroom",sub:iA>=0&&r[iA]?String(r[iA]).trim():"",val:v,cid:iC>=0?r[iC]:""})}
+ out.sort(function(a,c){return c.val-a.val});out.forEach(function(x,i){x.rank=i+1});return out}
 function show(r,when){DATA=parse(r.rows||r);
  var b=fromTab(r.battle,"points","unique_gifters",50);if(b&&b.length)DATA.bs=b;
  var s=fromTab(r.social,"active_hours","distinct_rooms",100);if(s&&s.length)DATA.ss=s;
+ var gg=fromGG(r.gg);if(gg&&gg.length)DATA.gg=gg;
  document.getElementById("upd").textContent="Updated: "+when;tabs();render()}
 (function(){var st=document.createElement("style");st.textContent=".wrow .i{flex:1;min-width:0}.wrow .n{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wrow .s{font-size:12px;color:#e6dcc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wrow .v{font-weight:900;font-size:15px;color:#ffd968;text-align:right;white-space:nowrap}.wrow .v small{display:block;font-size:10px;color:#e6dcc0;font-weight:600}";document.head.appendChild(st)})();
 function loadData(first){fetch("data.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){var k=BOARDS[cur]&&BOARDS[cur].key;show(d,stamp(new Date(d.updated)));}).catch(function(){if(first)show(SNAPDATA,stamp(new Date(SNAPDATA.updated)))})}
@@ -281,7 +289,8 @@ function addLinks(r){if(!r||typeof DATA==="undefined")return;
  var gm={},gv={};if(r.gifters&&r.gifters.length>1){var g=r.gifters[0].map(nk),gn=g.indexOf("name"),gh=g.indexOf("handle"),gc=g.indexOf("total_coins");
   if(gh>=0)r.gifters.slice(1).forEach(function(x){if(!x[gh]||/^deleted_/.test(String(x[gh])))return;if(gn>=0)gm[nk(x[gn])]=x[gh];if(gc>=0)gv[Math.round(num(x[gc]))]=x[gh]})}
  ["ng","sg"].forEach(function(k){(DATA[k]||[]).forEach(function(x){var hd=gv[Math.round(x.val)]||gm[nk(x.name)];if(hd)x.url=PRU+encodeURIComponent(String(hd).trim())+"?d=n"})});
- ["bs","ss"].forEach(function(k){(DATA[k]||[]).forEach(function(x){if(x.sub&&x.sub.charAt(0)==="@"&&x.sub.length>1)x.url=PRU+encodeURIComponent(x.sub.slice(1))+"?d=n"})})}
+ ["bs","ss"].forEach(function(k){(DATA[k]||[]).forEach(function(x){if(x.sub&&x.sub.charAt(0)==="@"&&x.sub.length>1)x.url=PRU+encodeURIComponent(x.sub.slice(1))+"?d=n"})});
+ (DATA.gg||[]).forEach(function(x){if(x.cid)x.url=CHU+encodeURIComponent(String(x.cid).trim())+"?d=n"})}
 function A(x,cls,inner,extra){return x.url?'<a class="'+cls+' lnk" href="'+esc(x.url)+'" target="_blank" rel="noopener"'+(extra||"")+'>'+inner+'</a>':'<div class="'+cls+'"'+(extra||"")+'>'+inner+'</div>'}
 function GO(x){return x.url?' <span class="go">↗</span>':""}
 function rowsH(l,b){if(!l.length)return'<div class="empty">No match found</div>';return l.map(function(x){return A(x,"row",'<div class="rk">'+x.rank+'</div><div class="i"><div class="n">'+esc(x.name)+GO(x)+'</div>'+(x.sub?'<div class="s">'+esc(x.sub)+'</div>':'')+'</div><div class="v">'+fmt(x.val,b.unit)+'<small>'+b.unit+'</small></div>')}).join("")}
