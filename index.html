@@ -307,4 +307,43 @@ if(window.SNAPDATA&&typeof DATA!=="undefined"&&DATA&&Object.keys(DATA).length&&!
 <script>
 (function(){var st=document.createElement("style");st.textContent=".srch{display:none!important}";document.head.appendChild(st)})();
 </script>
+<script>
+/* Golden Gladiator special display: rank 1 shows the winner ONLY once they cross 5M coins,
+   otherwise "No Winner Yet" — and the full ranking (1st, 2nd, 3rd...) always shows below. */
+(function(){
+ var GG_T=5000000;
+ var _zoneH=zoneH,_list=list,_render=render;
+ zoneH=function(l,b){
+  if(b.key!=="gg")return _zoneH(l,b);
+  var top=l[0];
+  if(top&&top.val>=GG_T){
+   return A(top,"z1",'<div class="zcr">👑</div><div class="zi"><div class="zl">GOLDEN WILD CARD · LEADER'+(top.url?' · TAP ↗':'')+'</div><div class="zn">'+esc(top.name)+'</div>'+(top.sub?'<div class="zs">'+esc(top.sub)+'</div>':'')+'</div><div class="zv">'+fmt(top.val,b.unit)+'<small>'+b.unit+'</small></div>');
+  }
+  return '<div class="z1 nowin"><div class="zcr">🏆</div><div class="zi"><div class="zl">GOLDEN WILD CARD</div><div class="zn">No Winner Yet</div><div class="zs">First host to cross 50,00,000 coins takes the crown ⚔️</div></div></div>';
+ };
+ list=function(){
+  var b=BOARDS[cur];if(b.key!=="gg")return _list();
+  var l=DATA[b.key]||[],s=q.trim().toLowerCase();
+  var hasWin=l[0]&&l[0].val>=GG_T;
+  var base=hasWin?l.slice(1):l;
+  var f=s?l.filter(function(x){return(x.name+" "+x.sub).toLowerCase().indexOf(s)>=0}):base;
+  var out="";
+  if(!f.length){out='<div class="empty">'+(s?"No match found":"Race starts 25 Dec — gifting not open yet")+'</div>';}
+  else{f.forEach(function(x){out+=rowsH([x],b);});}
+  document.getElementById('lst').innerHTML=out;
+ };
+ render=function(){
+  var b=BOARDS[cur];if(b.key!=="gg")return _render();
+  var l=DATA[b.key]||[];
+  var h='<div class="bt"><div class="cat">'+esc(b.cat)+'</div><h2>'+esc(b.title)+'</h2><div class="pills"><span class="live"><i></i>LIVE · Race is on</span><span class="badge">🏆 Top 1 wins the Wild Card</span></div></div>';
+  h+=rulesH(b);
+  h+='<div class="sec">🏆 GOLDEN WILD CARD</div>'+zoneH(l,b);
+  h+='<div class="sec">🔥 THE RACE · LIVE RANKING</div><div class="note">Everyone chasing 50,00,000 coins (25–31 Dec). The first host to cross it wins. Final winner after verification.</div><input class="srch" id="srch" placeholder="Search any name…" value="'+esc(q)+'" oninput="q=this.value;list()">';
+  h+='<div id="lst"></div>';
+  document.getElementById('main').innerHTML=h;list();
+ };
+ var st=document.createElement("style");st.textContent=".z1.nowin{background:radial-gradient(circle at 15% 50%,#2a2440,#171324 70%);border:2px dashed #ffc93c}.z1.nowin .zcr{opacity:.85}.z1.nowin .zn{color:#ffd968}";document.head.appendChild(st);
+ if(typeof DATA!=="undefined"&&DATA&&Object.keys(DATA).length)render();
+})();
+</script>
 </body></html>
