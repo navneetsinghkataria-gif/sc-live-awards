@@ -346,4 +346,34 @@ if(window.SNAPDATA&&typeof DATA!=="undefined"&&DATA&&Object.keys(DATA).length&&!
  if(typeof DATA!=="undefined"&&DATA&&Object.keys(DATA).length)render();
 })();
 </script>
+<script>
+/* Cross-board winner de-dup: an entity that is a WINNER (winning zone) of a board must not
+   appear in any OTHER board of the same identity group. If it wins in more than one, it stays
+   in the board where its value is highest and is removed from the rest (full list too).
+   Matchable groups (shared key on the page): chatroom boards by chatroomId, host/gifter by handle. */
+(function(){
+ var GROUPS=[
+   {keys:["nh","sh","gg"], kf:function(x){ if(x.cid)return "c:"+String(x.cid).trim();
+      var m=x.url&&x.url.match(/chatroom\/([^?]+)/); return m?"c:"+decodeURIComponent(m[1]).trim():null; }},
+   {keys:["bs","ss"], kf:hkey},
+   {keys:["ng","sg"], kf:hkey}
+ ];
+ function hkey(x){ if(x.sub&&x.sub.charAt(0)==="@"&&x.sub.length>1)return "h:"+x.sub.slice(1).toLowerCase();
+   var m=x.url&&x.url.match(/profile\/([^?]+)/); return m?"h:"+decodeURIComponent(m[1]).toLowerCase():null; }
+ function wnOf(k){ for(var i=0;i<BOARDS.length;i++)if(BOARDS[i].key===k)return BOARDS[i].wn; return 0; }
+ function dedup(){
+   GROUPS.forEach(function(g){
+     var home={}; // key -> {board, val}  (only winners stake a claim)
+     g.keys.forEach(function(k){ var l=DATA[k]||[], W=wnOf(k);
+       for(var i=0;i<Math.min(W,l.length);i++){ var key=g.kf(l[i]); if(!key)continue;
+         if(!home[key] || l[i].val>home[key].val) home[key]={board:k,val:l[i].val}; } });
+     g.keys.forEach(function(k){ var l=DATA[k]; if(!l)return;
+       DATA[k]=l.filter(function(x){ var key=g.kf(x); return !(key && home[key] && home[key].board!==k); });
+       DATA[k].forEach(function(x,i){ x.rank=i+1; }); });
+   });
+ }
+ var _s=show;
+ show=function(r,when){ _s(r,when); dedup(); render(); };
+})();
+</script>
 </body></html>
